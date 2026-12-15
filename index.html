@@ -1,29 +1,142 @@
-
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kaun Artist</title>
-    <meta name="description" content="A fun drawing game where one player is the fake artist" />
-    <meta name="author" content="@pvnkmrksk" />
-    <link rel="icon" href="/lovable-uploads/fe1f2365-d127-454b-a8ba-e64864fb716b.png" type="image/png">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Samarkand&display=swap">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kaun Artist</title>
+<meta name="description" content="A party drawing game: everyone gets the same secret word except one con artist. Pass one phone around, or play on your own phones with a party code.">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kaun Artist">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C15 4 4 15 4 30c0 13 10 20 18 18 5-1 5-7 10-7 6 0 4 9 12 9 9 0 16-9 16-20C60 15 48 4 32 4z" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><circle cx="18" cy="24" r="5" fill="var(--red)"/><circle cx="31" cy="15" r="5" fill="var(--blue)"/><circle cx="45" cy="21" r="5" fill="#1fb36b"/><circle cx="47" cy="35" r="5" fill="var(--ink)"/></svg>
+<h1><button class="logo" data-go="home" aria-label="Kaun Artist, back to start">Kaun Artist</button></h1>
+</header>
 
-    <meta property="og:title" content="Kaun Artist" />
-    <meta property="og:description" content="A fun drawing game where one player is the fake artist" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+<!-- HOME -->
+<section id="home" class="panel">
+<p class="lead">Everyone draws the same secret word. One of you doesn't know it: the con artist.</p>
+<button class="big" data-go="setup" data-mode="pass">Pass one phone around</button>
+<div class="or">or everyone on their own phone</div>
+<div class="row">
+<button data-go="setup" data-mode="host">Host a party</button>
+<button data-go="join">Join a party</button>
+</div>
+<div class="install hide" id="install">
+<button id="installBtn">Install as an app</button>
+<p class="note" id="installTip"></p>
+</div>
+<details>
+<summary>How to play</summary>
+<ol>
+<li>Everyone secretly looks at their word. The con artist only learns the category.</li>
+<li>Take turns adding one line each to a shared drawing on paper. Go round twice.</li>
+<li>Vote on who the con artist is. If they're caught, they can still win by guessing the word.</li>
+</ol>
+</details>
+</section>
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@pvnkmrksk" />
-    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
-  </head>
+<!-- SETUP (pass-and-play and host) -->
+<section id="setup" class="panel hide">
+<h2 id="setupTitle">Pass one phone</h2>
+<div>
+<label>Players</label>
+<div class="step"><button id="minus" aria-label="Fewer players">−</button><output id="n">5</output><button id="plus" aria-label="More players">+</button></div>
+</div>
+<div>
+<label for="cat">Word category</label>
+<select id="cat"></select>
+</div>
+<div id="customWrap" class="hide">
+<label for="custom">Secret word</label>
+<input type="text" id="custom" placeholder="Type a word nobody sees you enter" autocomplete="off">
+</div>
+<label class="tog"><input type="checkbox" id="showCat" checked> Con artist gets told the category</label>
+<button class="big" id="start">Deal the words</button>
+<p class="note" id="setupNote"></p>
+</section>
 
-  <body>
-    <div id="root"></div>
-    <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
-    <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!-- PASS-AND-PLAY -->
+<section id="play" class="hide stack">
+<div class="dots" id="dots"></div>
+<div><div class="who" id="whoLab">Pass the phone to</div><h2 class="pass" id="who">Player 1</h2></div>
+<div class="reveal" id="card"><span class="covered">Make sure nobody else is looking</span></div>
+<button class="big" id="act">Tap to see your word</button>
+</section>
+
+<section id="done" class="panel hide">
+<h2>Everyone's in.</h2>
+<p class="say"><b id="first">Player 1</b> draws first. Go round, one line each, then vote for the con artist.</p>
+<div class="reveal hide" id="answer"></div>
+<button class="big" id="showAns">Reveal word and con artist</button>
+<div class="row"><button id="again">New round</button><button data-go="setup" data-mode="pass">Change settings</button></div>
+</section>
+
+<!-- PARTY: SHARE CODE -->
+<section id="share" class="panel hide">
+<h2>Party code</h2>
+<p class="say">Friends open this site and tap <b>Join a party</b>, or scan the code.</p>
+<div class="code" id="codeBig">------</div>
+<div class="qr" id="qr"></div>
+<p class="note center" id="partyInfo"></p>
+<div class="row"><button id="shareLink">Share link</button><button id="copyLink">Copy link</button></div>
+<button class="big" id="toSeat">Pick my seat</button>
+</section>
+
+<!-- PARTY: JOIN -->
+<section id="join" class="panel hide">
+<h2>Join a party</h2>
+<div>
+<label for="codeIn">Party code</label>
+<input type="text" id="codeIn" class="codein" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234">
+</div>
+<p class="err hide" id="joinErr">That code doesn't look right. Check it with the host.</p>
+<button class="big" id="joinGo">Join</button>
+</section>
+
+<!-- PARTY: SEAT -->
+<section id="seat" class="panel hide">
+<h2>Which player are you?</h2>
+<p class="say">Agree on numbers going round the table. Each person picks a different one.</p>
+<div class="seats" id="seats"></div>
+</section>
+
+<!-- PARTY: PLAY -->
+<section id="party" class="hide stack">
+<div class="bar">
+<div><div class="who">You are</div><h2 class="pass" id="pMe">Player 1</h2></div>
+<div class="rnd"><div class="who">Round</div><div class="rnum" id="pRound">1</div></div>
+</div>
+<button class="reveal tap" id="pCard" aria-live="polite"><span class="covered">Tap to peek at your word</span></button>
+<p class="say center" id="pFirst"></p>
+<div class="reveal hide" id="pAnswer"></div>
+<button class="big" id="pNext">Next round</button>
+<div class="row">
+<button id="pReveal">Reveal answer</button>
+<button id="pCode">Show party code</button>
+</div>
+<div class="row small">
+<button id="pPrev">Back a round</button>
+<button id="pLeave">Leave party</button>
+</div>
+<p class="note center">Everyone taps Next round together. Check your round numbers match.</p>
+</section>
+
+<footer><a href="https://github.com/pvnkmrksk/kaun-artist">Source on GitHub</a></footer>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script src="words.js"></script>
+<script src="app.js"></script>
+</body>
 </html>
