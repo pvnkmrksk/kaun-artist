@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kaun Artist</title>
-<meta name="description" content="A party drawing game: everyone gets the same secret word except one con artist. Pass one phone around, or play on your own phones with a party code.">
+<meta name="description" content="A party drawing game: everyone gets the same secret word except one con artist. Pass one phone around, or play on your own phones and draw together.">
 <meta name="theme-color" content="#ffd23f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,17 +21,18 @@
 <main>
 <header>
 <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C15 4 4 15 4 30c0 13 10 20 18 18 5-1 5-7 10-7 6 0 4 9 12 9 9 0 16-9 16-20C60 15 48 4 32 4z" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><circle cx="18" cy="24" r="5" fill="var(--red)"/><circle cx="31" cy="15" r="5" fill="var(--blue)"/><circle cx="45" cy="21" r="5" fill="#1fb36b"/><circle cx="47" cy="35" r="5" fill="var(--ink)"/></svg>
-<h1><button class="logo" data-go="home" aria-label="Kaun Artist, back to start">Kaun Artist</button></h1>
+<h1><button class="logo" id="logo" aria-label="Kaun Artist, back to start">Kaun Artist</button></h1>
+<span class="net hide" id="netChip"></span>
 </header>
 
 <!-- HOME -->
 <section id="home" class="panel">
 <p class="lead">Everyone draws the same secret word. One of you doesn't know it: the con artist.</p>
-<button class="big" data-go="setup" data-mode="pass">Pass one phone around</button>
+<button class="big" data-go="setup">Pass one phone around</button>
 <div class="or">or everyone on their own phone</div>
 <button class="hide" id="resume"></button>
 <div class="row">
-<button data-go="setup" data-mode="host">Host a party</button>
+<button data-go="host">Host a party</button>
 <button data-go="join">Join a party</button>
 </div>
 <div class="install hide" id="install">
@@ -41,34 +42,34 @@
 <details>
 <summary>How to play</summary>
 <ol>
-<li>Everyone secretly looks at their word. The con artist only learns the category.</li>
-<li>Take turns adding one line each to a shared drawing on paper. Go round twice.</li>
+<li>Everyone secretly looks at their word. The con artist only learns the theme.</li>
+<li>Take turns adding one line each to a shared drawing, in the app or on paper. Go round twice.</li>
 <li>Vote on who the con artist is. If they're caught, they can still win by guessing the word.</li>
 </ol>
 </details>
 </section>
 
-<!-- SETUP (pass-and-play and host) -->
+<!-- PASS: SETUP -->
 <section id="setup" class="panel hide">
-<h2 id="setupTitle">Pass one phone</h2>
+<h2>Pass one phone</h2>
 <div>
 <label>Players</label>
 <div class="step"><button id="minus" aria-label="Fewer players">−</button><output id="n">5</output><button id="plus" aria-label="More players">+</button></div>
 </div>
 <div>
-<label for="cat">Word category</label>
+<label for="cat">Words from</label>
 <select id="cat"></select>
 </div>
 <div id="customWrap" class="hide">
 <label for="custom">Secret word</label>
 <input type="text" id="custom" placeholder="Type a word nobody sees you enter" autocomplete="off">
 </div>
-<label class="tog"><input type="checkbox" id="showCat" checked> Con artist gets told the category</label>
+<label class="tog"><input type="checkbox" id="showCat" checked> Con artist gets told the theme</label>
+<label class="tog"><input type="checkbox" id="drawApp" checked> Draw in the app (untick to use paper)</label>
 <button class="big" id="start">Deal the words</button>
-<p class="note" id="setupNote"></p>
 </section>
 
-<!-- PASS-AND-PLAY -->
+<!-- PASS: REVEAL -->
 <section id="play" class="hide stack">
 <div class="dots" id="dots"></div>
 <div><div class="who" id="whoLab">Pass the phone to</div><h2 class="pass" id="who">Player 1</h2></div>
@@ -76,69 +77,105 @@
 <button class="big" id="act">Tap to see your word</button>
 </section>
 
-<section id="done" class="panel hide">
-<h2>Everyone's in.</h2>
-<p class="say"><b id="first">Player 1</b> draws first. Go round, one line each, then vote for the con artist.</p>
+<!-- PASS: DRAW + ANSWER -->
+<section id="done" class="hide stack">
+<div class="turnbar" id="pTurn"></div>
+<div class="boardwrap" id="pBoardWrap"><canvas class="board" id="pBoard"></canvas></div>
+<div class="row small" id="pDrawCtl"><button id="pUndo">Undo last line</button><button id="pSkip">Skip turn</button></div>
+<p class="say" id="pSay"></p>
 <div class="reveal hide" id="answer"></div>
 <button class="big" id="showAns">Reveal word and con artist</button>
 <p class="note" id="roundNote"></p>
-<div class="row"><button id="again">New round</button><button data-go="setup" data-mode="pass">Change settings</button></div>
+<div class="row"><button id="again">Next round</button><button id="pSettings">Change settings</button></div>
 </section>
 
-<!-- PARTY: SHARE CODE -->
-<section id="share" class="panel hide">
-<h2>Party code</h2>
-<p class="say">Friends open this site and tap <b>Join a party</b>, or scan the code.</p>
-<div class="code" id="codeBig">------</div>
-<div class="qr" id="qr"></div>
-<p class="note center" id="partyInfo"></p>
-<div class="row"><button id="shareLink">Share link</button><button id="copyLink">Copy link</button></div>
-<button class="big" id="toSeat">Pick my seat</button>
+<!-- PROFILE -->
+<section id="profile" class="panel hide">
+<h2 id="profTitle">Who are you?</h2>
+<div class="me"><div class="bigface" id="profFace"></div>
+<div class="grow"><label for="profName">Your name or initials</label>
+<input type="text" id="profName" maxlength="14" autocomplete="nickname" placeholder="e.g. Pavan or PK"></div></div>
+<div>
+<label>Pick a face</label>
+<div class="faces" id="faceGrid"></div>
+<div class="row small"><button id="moreFaces">More faces</button><button id="drawFace">Draw my own</button></div>
+</div>
+<div id="faceDraw" class="hide">
+<div class="boardwrap small"><canvas class="board" id="faceBoard"></canvas></div>
+<div class="row small"><button id="faceUndo">Undo</button><button id="faceUse">Use this drawing</button></div>
+</div>
+<button class="big" id="profGo">Continue</button>
 </section>
 
-<!-- PARTY: JOIN -->
+<!-- HOST: SETTINGS -->
+<section id="hostset" class="panel hide">
+<h2>Host a party</h2>
+<div>
+<label for="hcat">Words from</label>
+<select id="hcat"></select>
+</div>
+<label class="tog"><input type="checkbox" id="hShowCat" checked> Con artist gets told the theme</label>
+<label class="tog"><input type="checkbox" id="hDrawApp" checked> Draw together in the app (untick to use paper)</label>
+<button class="big" id="hostGo">Open the party</button>
+<p class="note">Everyone needs internet to connect. You run the game: only you start rounds and reveal answers.</p>
+</section>
+
+<!-- JOIN -->
 <section id="join" class="panel hide">
 <h2>Join a party</h2>
 <div>
 <label for="codeIn">Party code</label>
-<input type="text" id="codeIn" class="codein" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234">
+<input type="text" id="codeIn" class="codein" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB2CD">
 </div>
-<p class="err hide" id="joinErr">That code doesn't look right. Check it with the host.</p>
+<p class="err hide" id="joinErr">Codes are 5 letters or numbers. Check it with the host.</p>
 <button class="big" id="joinGo">Join</button>
 </section>
 
-<!-- PARTY: SEAT -->
-<section id="seat" class="panel hide">
-<h2>Which player are you?</h2>
-<p class="say">Agree on numbers going round the table. Each person picks a different one.</p>
+<!-- LOBBY -->
+<section id="lobby" class="hide stack">
+<div class="panel tight" id="codeCard">
+<div class="codeRow"><div><div class="who">Party code</div><div class="code" id="codeBig">-----</div></div><div class="qr" id="qr"></div></div>
+<div class="row small" id="shareRow"><button id="shareLink">Share link</button><button id="copyLink">Copy link</button></div>
+</div>
+<div class="status" id="lobbyStatus">Waiting for players to join…</div>
+<div>
+<div class="who">Tap a free seat. Seats go round the table in drawing order.</div>
 <div class="seats" id="seats"></div>
+</div>
+<div class="standing" id="standing"></div>
+<button class="big hide" id="startGame">Start the game</button>
+<div class="row small"><button id="editMe">Change my name or face</button><button id="leave1">Leave party</button></div>
 </section>
 
-<!-- PARTY: PLAY -->
-<section id="party" class="hide stack">
+<!-- PARTY GAME -->
+<section id="game" class="hide stack">
 <div class="bar">
-<div><div class="who">You are</div><h2 class="pass" id="pMe">Player 1</h2></div>
-<div class="rnd"><div class="who">Round</div><div class="rnum" id="pRound">1</div></div>
+<div class="mechip" id="gMe"></div>
+<div class="rnd"><div class="who">Round</div><div class="rnum" id="gRound">1</div></div>
 </div>
-<button class="reveal tap" id="pCard" aria-live="polite"><span class="covered">Tap to peek at your word</span></button>
-<p class="say center" id="pFirst"></p>
-<div class="reveal hide" id="pAnswer"></div>
-<button class="big" id="pNext">Next round</button>
-<div class="row">
-<button id="pReveal">Reveal answer</button>
-<button id="pCode">Show party code</button>
+<button class="reveal tap" id="gCard" aria-live="polite"><span class="covered">Tap to peek at your word</span></button>
+<div class="reveal hide" id="gAnswer"></div>
+<div class="turnbar" id="gTurn"></div>
+<div class="boardwrap" id="gBoardWrap"><canvas class="board" id="gBoard"></canvas></div>
+<div class="hostctl hide" id="hostCtl">
+<div class="who">You're the host</div>
+<button class="big" id="hReveal">Reveal answer</button>
+<div class="row small"><button id="hSkip">Skip turn</button><button id="hUndo">Undo last line</button><button id="hLobby">Back to lobby</button></div>
 </div>
-<div class="row small">
-<button id="pPrev">Back a round</button>
-<button id="pLeave">Leave party</button>
-</div>
-<p class="note center">Everyone taps Next round together. Check your round numbers match.</p>
+<p class="note center" id="gWait"></p>
+<div class="panel tight hide" id="gCodeBox"></div>
+<div class="row small"><button id="gCode">Party code</button><button id="leave2">Leave party</button></div>
 </section>
 
 <footer><a href="https://github.com/pvnkmrksk/kaun-artist">Source on GitHub</a></footer>
 </main>
+<div class="toast hide" id="toast" role="status"></div>
 <script src="vendor/qrcode.js"></script>
+<script src="vendor/peerjs.min.js"></script>
 <script src="words.js"></script>
+<script src="faces.js"></script>
+<script src="draw.js"></script>
+<script src="net.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
