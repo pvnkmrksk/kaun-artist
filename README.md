@@ -26,7 +26,7 @@ Because the words come from `words.js`, everyone in a party needs the same versi
 | `index.html` | All screens |
 | `style.css` | Look and layout |
 | `app.js` | Game logic, party codes, deterministic dealing |
-| `words.js` | Word library (biology-themed nouns, by category) |
+| `words.js` | Word library: about 430 everyday nouns in 12 categories |
 | `vendor/qrcode.js` | QR-code generator (MIT) |
 | `manifest.webmanifest`, `icon-*.png` | PWA install info and icons |
 | `sw.js` | Offline cache. Bump `VERSION` after changes |
