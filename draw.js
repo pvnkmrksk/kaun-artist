@@ -8,7 +8,12 @@ function Board(canvas, opts = {}) {
   let lastSend = 0, sentUpTo = 0;
   const width = () => canvas.clientWidth;
 
+  // opts.fill: grow to the largest square that fits the parent box
   function fit() {
+    if (opts.fill) {
+      const box = canvas.parentElement, side = Math.floor(Math.min(box.clientWidth, box.clientHeight));
+      if (side > 0) { canvas.style.width = side + "px"; canvas.style.height = side + "px"; }
+    }
     const w = width(), dpr = Math.min(window.devicePixelRatio || 1, 3);
     if (!w) return;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(w * dpr);
@@ -59,7 +64,8 @@ function Board(canvas, opts = {}) {
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
   canvas.style.touchAction = "none";
-  new ResizeObserver(fit).observe(canvas);
+  const ro = new ResizeObserver(fit);
+  ro.observe(opts.fill ? canvas.parentElement : canvas);
 
   return {
     set(list) { strokes = (list || []).slice(); remote = null; render(); },

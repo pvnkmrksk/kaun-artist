@@ -2,7 +2,7 @@
 // Pass-and-play then works with no signal at all. Party mode still needs
 // internet so phones can find each other.
 // Bump VERSION whenever you change the site so phones pick up the update.
-const VERSION = "ka-v7";
+const VERSION = "ka-v8";
 const FILES = ["./", "index.html", "style.css", "app.js", "words.js", "faces.js", "draw.js", "net.js",
   "vendor/qrcode.js", "vendor/peerjs.min.js", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "manifest.webmanifest", "fonts/Samarkan.woff"];
