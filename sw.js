@@ -1,6 +1,6 @@
 // Offline cache so the game still works at a party with bad signal.
 // Bump VERSION whenever you change the site so phones pick up the update.
-const VERSION = "ka-v4";
+const VERSION = "ka-v5";
 const FILES = ["./", "index.html", "style.css", "app.js", "words.js", "icon.svg", "manifest.webmanifest", "fonts/Samarkan.woff", "vendor/qrcode.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))); self.clients.claim(); });

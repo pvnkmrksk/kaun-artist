@@ -64,7 +64,20 @@ function deal(g, round) {
   else { const c = CATS[g.cat]; pool = W[c].map(w => ({ c, w })); }
   const order = shuffled(pool, mix(g.seed, g.cat, 101));
   const pick = order[round % order.length];
-  return { ...pick, con: mix(g.seed, round, 7) % g.n, first: mix(g.seed, round, 13) % g.n };
+  return { ...pick, con: conFor(g, round), first: (mix(g.seed, 13) + round) % g.n };
+}
+
+// Balanced con artist: rounds come in blocks of n. Each block is a fresh
+// random shuffle of the players, so within every n rounds each player is the
+// con artist exactly once. The first round of a block never repeats the last
+// con of the previous block. Same seed + round gives the same answer on every
+// phone, so party mode stays in sync.
+function conFor(g, round) {
+  const n = g.n, block = Math.floor(round / n);
+  const perm = b => shuffled([...Array(n).keys()], mix(g.seed, b, 7));
+  const a = perm(block);
+  if (block > 0 && a[0] === perm(block - 1)[n - 1]) [a[0], a[1]] = [a[1], a[0]];
+  return a[round % n];
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -136,8 +149,14 @@ function passDeal() {
   const catName = $("cat").value;
   let custom = null;
   if (catName === CUSTOM) { custom = $("custom").value.trim(); if (!custom) { $("custom").focus(); return; } }
-  P = { g: { seed: freshSeed(), n, cat: custom ? 0 : CATS.indexOf(catName), showCat: $("showCat").checked }, n, catName };
-  const d = deal(P.g, 0);
+  // One running game per player count, remembered across reloads, so the
+  // con-artist deck keeps cycling fairly instead of restarting.
+  let st = store.get("pass", null);
+  if (!st || st.n !== n || typeof st.seed !== "number") st = { seed: freshSeed(), n, round: 0 };
+  else st.round++;
+  store.set("pass", st);
+  P = { g: { seed: st.seed, n, cat: custom ? 0 : CATS.indexOf(catName), showCat: $("showCat").checked }, n, catName, round: st.round };
+  const d = deal(P.g, st.round);
   if (custom) d.w = custom, d.c = "Custom";
   P.d = d; P.custom = !!custom; P.i = 0; P.open = false;
   $("answer").classList.add("hide"); $("showAns").classList.remove("hide");
@@ -163,6 +182,7 @@ $("act").onclick = () => {
   P.i++;
   if (P.i < P.n) return passTurn();
   $("first").textContent = `Player ${P.d.first + 1}`;
+  $("roundNote").textContent = `Round ${P.round + 1}. Every ${P.n} rounds, each player is the con artist exactly once.`;
   show("done");
 };
 $("showAns").onclick = () => { $("answer").innerHTML = answerHTML(P.d); $("answer").classList.remove("hide"); $("showAns").classList.add("hide"); };
