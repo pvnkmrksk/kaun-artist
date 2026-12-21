@@ -29,11 +29,19 @@ function shuffled(list, seed) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-const freshSeed = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] & 0xfffff; };
+// Fresh seed: crypto randomness mixed with time and Math.random, so even a
+// browser with a broken crypto source never repeats a seed.
+function freshSeed() {
+  let c = 0;
+  try { const a = new Uint32Array(2); crypto.getRandomValues(a); c = a[0] ^ a[1]; } catch (e) {}
+  return mix(c, Date.now() % 0xffffffff, (performance.now() * 1000) >>> 0, Math.random() * 0xffffffff) & 0xfffff;
+}
 
 /* ---------- party code: seed(20b) | n-3(4b) | cat(4b) | showCat(1b) -> 6 chars ---------- */
 function encode(g) {
-  let v = g.seed | ((g.n - 3) << 20) | (g.cat << 24) | ((g.showCat ? 1 : 0) << 28);
+  // settings bits are XOR-masked by the seed so codes don't all start alike
+  const set = ((g.n - 3) | (g.cat << 4) | ((g.showCat ? 1 : 0) << 8)) ^ (mix(g.seed, 99) & 0x1ff);
+  let v = g.seed | (set << 20);
   let s = "";
   for (let i = 0; i < 6; i++) { s = ALPH[v & 31] + s; v >>>= 5; }
   return s;
@@ -43,8 +51,9 @@ function decode(code) {
   if (code.length !== 6) return null;
   let v = 0;
   for (const ch of code) { const k = ALPH.indexOf(ch); if (k < 0) return null; v = v * 32 + k; }
-  const g = { seed: v & 0xfffff, n: ((v >>> 20) & 15) + 3, cat: (v >>> 24) & 15, showCat: !!((v >>> 28) & 1) };
-  if (g.n > 15 || g.cat >= CATS.length || v >>> 29) return null;
+  const seed = v & 0xfffff, set = ((v >>> 20) & 0x1ff) ^ (mix(seed, 99) & 0x1ff);
+  const g = { seed, n: (set & 15) + 3, cat: (set >>> 4) & 15, showCat: !!((set >>> 8) & 1) };
+  if (g.n > 15 || g.cat >= CATS.length || v >>> 29) return null; // 1 in 3 random codes is rejected
   return g;
 }
 
@@ -116,6 +125,7 @@ document.addEventListener("click", e => {
   if (!b) return;
   const to = b.dataset.go;
   if (to === "setup") openSetup(b.dataset.mode);
+  else if (to === "home") showHome();
   else if (to === "join") { $("joinErr").classList.add("hide"); show("join"); setTimeout(() => $("codeIn").focus(), 50); }
   else show(to);
 });
@@ -126,10 +136,8 @@ function passDeal() {
   const catName = $("cat").value;
   let custom = null;
   if (catName === CUSTOM) { custom = $("custom").value.trim(); if (!custom) { $("custom").focus(); return; } }
-  if (!P || P.n !== n || P.catName !== catName) {
-    P = { g: { seed: freshSeed(), n, cat: custom ? 0 : CATS.indexOf(catName), showCat: $("showCat").checked }, n, catName, round: 0 };
-  } else { P.round++; P.g.showCat = $("showCat").checked; }
-  const d = deal(P.g, P.round);
+  P = { g: { seed: freshSeed(), n, cat: custom ? 0 : CATS.indexOf(catName), showCat: $("showCat").checked }, n, catName };
+  const d = deal(P.g, 0);
   if (custom) d.w = custom, d.c = "Custom";
   P.d = d; P.custom = !!custom; P.i = 0; P.open = false;
   $("answer").classList.add("hide"); $("showAns").classList.remove("hide");
@@ -247,13 +255,19 @@ $("pReveal").onclick = () => {
   b.textContent = "Revealed";
 };
 $("pCode").onclick = openShare;
-$("pLeave").onclick = () => { Y = null; store.del("party"); show("home"); };
+$("pLeave").onclick = () => { Y = null; store.del("party"); showHome(); };
+function showHome() {
+  const ok = Y && Y.seat != null && decode(Y.code);
+  $("resume").classList.toggle("hide", !ok);
+  if (ok) $("resume").textContent = `Continue party ${Y.code} · round ${Y.round + 1}`;
+  show("home");
+}
+$("resume").onclick = openParty;
 
 /* ---------- start ---------- */
 const hashCode = location.hash.slice(1);
 if (hashCode && decode(hashCode)) { history.replaceState(null, "", location.pathname); $("codeIn").value = hashCode.toUpperCase(); joinCode(hashCode); }
-else if (Y && Y.seat != null && decode(Y.code)) openParty();
-else show("home");
+else { showHome(); }
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
